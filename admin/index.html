@@ -1,0 +1,1459 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="robots" content="noindex">
+<title>Admin - My Gallery</title>
+<style>
+  :root {
+    --accent: #2563eb;
+    --accent-dark: #1d4ed8;
+    --danger: #dc2626;
+    --bg: #f5f6fa;
+    --panel: #fff;
+    --text: #1f2937;
+    --muted: #6b7280;
+    --border: #e5e7eb;
+  }
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  body {
+    font-family: "Segoe UI", system-ui, -apple-system, Arial, sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    min-height: 100vh;
+  }
+
+  /* top bar */
+  .bar {
+    display: flex; align-items: center; justify-content: space-between;
+    background: var(--panel); border-bottom: 1px solid var(--border);
+    padding: 10px 20px;
+  }
+  .bar h1 { font-size: 1.05rem; }
+  .bar .links { display: flex; gap: 8px; align-items: center; }
+  .bar a, .bar button {
+    font-size: 0.85rem; padding: 6px 12px; border-radius: 6px;
+    border: 1px solid var(--border); background: var(--panel);
+    text-decoration: none; color: var(--text); cursor: pointer;
+  }
+  .bar a:hover, .bar button:hover { background: #f3f4f6; }
+  .bar #logout-btn { color: var(--danger); border-color: #fecaca; }
+
+  /* role badge */
+  #role-badge {
+    display: none; font-size: 0.75rem; font-weight: bold; padding: 4px 10px;
+    border-radius: 999px; color: #fff;
+  }
+  #role-badge.super { display: inline-block; background: linear-gradient(135deg, #7c3aed, #2563eb); }
+  #role-badge.admin { display: inline-block; background: #6b7280; }
+
+  /* sync status */
+  .sync-status { font-size: 0.78rem; color: var(--muted); }
+  .sync-status.ok { color: #059669; }
+  .sync-status.bad { color: var(--danger); }
+  #publish-btn { font-weight: bold; }
+
+  /* hidden for normal admin */
+  .super-only[hidden] { display: none; }
+
+  /* logo preview */
+  #logo-preview {
+    display: block; max-width: 120px; max-height: 60px; margin-top: 8px;
+    border: 1px solid var(--border); border-radius: 8px; padding: 4px;
+  }
+
+  main { max-width: 1080px; margin: 0 auto; padding: 20px; }
+
+  /* login */
+  #login-box {
+    max-width: 340px; margin: 8vh auto;
+    background: var(--panel); border: 1px solid var(--border);
+    border-radius: 10px; padding: 24px; text-align: center;
+  }
+  #login-box h2 { font-size: 1.1rem; margin-bottom: 4px; }
+  #login-box p { color: var(--muted); font-size: 0.85rem; margin-bottom: 14px; }
+  #login-box input {
+    width: 100%; padding: 9px 12px; border: 1px solid var(--border);
+    border-radius: 6px; font-size: 0.95rem; margin-bottom: 10px;
+  }
+  #login-box input:focus { outline: 2px solid var(--accent); border-color: transparent; }
+  .btn-primary {
+    width: 100%; padding: 9px; border: none; border-radius: 6px;
+    background: var(--accent); color: #fff; font-size: 0.95rem; cursor: pointer;
+  }
+  .btn-primary:hover { background: var(--accent-dark); }
+  #login-error { color: var(--danger); font-size: 0.82rem; margin-top: 8px; }
+
+  /* layout */
+  .grid { display: grid; grid-template-columns: 400px 1fr; gap: 18px; align-items: start; }
+  @media (max-width: 850px) { .grid { grid-template-columns: 1fr; } }
+
+  .panel {
+    background: var(--panel); border: 1px solid var(--border);
+    border-radius: 10px; padding: 18px;
+  }
+  .panel h2 { font-size: 0.95rem; margin-bottom: 14px; }
+
+  /* form */
+  .field { margin-bottom: 12px; }
+  .field label { display: block; font-size: 0.8rem; font-weight: 600; margin-bottom: 5px; }
+  .field input[type="text"], .field input[type="file"] {
+    width: 100%; padding: 8px 10px; border: 1px solid var(--border);
+    border-radius: 6px; font-size: 0.92rem;
+  }
+  .field input:focus { outline: 2px solid var(--accent); border-color: transparent; }
+  .field input.invalid { border-color: var(--danger); }
+  .field .hint { font-size: 0.75rem; color: var(--muted); margin-top: 4px; }
+  .field-error { color: var(--danger); font-size: 0.78rem; margin-top: 4px; }
+  .row2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  @media (max-width: 500px) { .row2 { grid-template-columns: 1fr; } }
+
+  .preview { margin-top: 8px; }
+  .preview img { width: 64px; height: 48px; object-fit: cover; border-radius: 6px; border: 1px solid var(--border); display: block; }
+  .preview .small { font-size: 0.75rem; color: var(--accent); cursor: pointer; margin-top: 4px; }
+
+  .actions { display: flex; gap: 8px; margin-top: 14px; }
+  .actions button { padding: 8px 16px; border-radius: 6px; font-size: 0.9rem; cursor: pointer; }
+  .btn-primary-sm { background: var(--accent); color: #fff; border: none; }
+  .btn-primary-sm:hover { background: var(--accent-dark); }
+  .btn-ghost { background: var(--panel); color: var(--text); border: 1px solid var(--border); }
+  .btn-ghost:hover { background: #f3f4f6; }
+  #cancel-btn { display: none; }
+
+  /* list */
+  .search {
+    width: 100%; padding: 8px 10px; border: 1px solid var(--border);
+    border-radius: 6px; font-size: 0.92rem; margin-bottom: 10px;
+  }
+  .search:focus { outline: 2px solid var(--accent); border-color: transparent; }
+  .chips { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 12px; }
+  .chip {
+    border: 1px solid var(--border); background: var(--panel); border-radius: 999px;
+    padding: 3px 12px; font-size: 0.78rem; cursor: pointer; color: var(--muted);
+    text-transform: capitalize;
+  }
+  .chip.active { background: var(--accent); border-color: var(--accent); color: #fff; }
+
+  .row {
+    display: flex; align-items: center; gap: 10px;
+    border: 1px solid var(--border); border-radius: 8px; padding: 8px 10px; margin-bottom: 8px;
+  }
+  .row.selected { background: #eef2ff; }
+  .row input[type="checkbox"] { width: 16px; height: 16px; flex-shrink: 0; cursor: pointer; }
+  .row img { width: 52px; height: 40px; object-fit: cover; border-radius: 6px; background: #eef0f4; }
+  .info { flex: 1; min-width: 0; }
+  .info .name { font-size: 0.9rem; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .info .meta { font-size: 0.78rem; color: var(--muted); text-transform: capitalize; }
+  .row-badge {
+    display: inline-block; margin-left: 8px; padding: 2px 8px; border-radius: 999px;
+    font-size: 0.62rem; font-weight: bold; color: #fff; vertical-align: middle;
+  }
+  .row-badge.sold { background: #dc2626; }
+  .row-badge.new { background: #059669; }
+  .row-badge.sale { background: #f59e0b; }
+  .badge-sel {
+    display: block; margin-top: 4px; padding: 2px 6px; font-size: 0.72rem;
+    border: 1px solid var(--border); border-radius: 6px;
+    background: var(--panel); color: var(--text); cursor: pointer;
+  }
+  .row button {
+    border: 1px solid var(--border); background: var(--panel); border-radius: 6px;
+    padding: 4px 10px; font-size: 0.78rem; cursor: pointer;
+  }
+  .row button.edit:hover { background: #eef2ff; color: var(--accent); }
+  .row button.del:hover { background: #fee2e2; color: var(--danger); }
+  .empty { text-align: center; color: var(--muted); font-size: 0.88rem; padding: 26px 10px; }
+
+  /* list head + bulk bar */
+  .list-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 10px; }
+  .list-head h2 { margin-bottom: 0; }
+  .select-all { font-size: 0.8rem; color: var(--muted); display: flex; align-items: center; gap: 6px; cursor: pointer; }
+  .bulk-bar {
+    display: flex; align-items: center; gap: 10px;
+    background: #eef2ff; border: 1px solid #c7d7fe; border-radius: 8px;
+    padding: 8px 12px; margin-bottom: 10px; font-size: 0.85rem;
+  }
+  .bulk-bar .btn-del { background: var(--danger); color: #fff; border: none; padding: 6px 12px; border-radius: 6px; font-size: 0.82rem; cursor: pointer; }
+  .bulk-bar .btn-del:hover { background: #b91c1c; }
+  .bulk-bar .btn-ghost { background: var(--panel); border: 1px solid var(--border); border-radius: 6px; padding: 6px 12px; font-size: 0.82rem; cursor: pointer; }
+
+  /* settings */
+  #settings-panel, #images-panel, #buy-settings-panel { margin-top: 18px; }
+  #settings-panel .hint, #images-panel .hint, #buy-settings-panel .hint { color: var(--muted); font-size: 0.78rem; margin-bottom: 12px; }
+
+  /* payment methods */
+  .pay-method {
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    background: #fff;
+    margin-bottom: 12px;
+    overflow: hidden;
+  }
+  .pay-method-head {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 12px 14px;
+    cursor: pointer;
+  }
+  .pay-method-head input[type="checkbox"] {
+    width: 18px;
+    height: 18px;
+    accent-color: var(--pm-color, var(--accent));
+    cursor: pointer;
+  }
+  .pm-badge {
+    flex: 0 0 auto;
+    width: 34px;
+    height: 34px;
+    border-radius: 8px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    color: #fff;
+    font-weight: bold;
+    font-size: 0.75rem;
+  }
+  .pm-title { font-weight: bold; }
+  .pay-method-fields { padding: 0 14px 14px; display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  @media (max-width: 500px) { .pay-method-fields { grid-template-columns: 1fr; } }
+  .pay-method-fields .field { margin: 0; }
+
+  /* image grid */
+  .image-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(110px, 1fr));
+    gap: 10px;
+    margin-top: 12px;
+    max-height: 320px;
+    overflow-y: auto;
+  }
+  .img-card {
+    border: 1px solid var(--border); border-radius: 8px; overflow: hidden;
+    cursor: pointer; background: #fff; transition: border-color .15s, box-shadow .15s;
+  }
+  .img-card:hover { border-color: var(--accent); box-shadow: 0 4px 12px rgba(0,0,0,.08); }
+  .img-card img { width: 100%; height: 80px; object-fit: cover; display: block; background: #eef0f4; }
+  .img-card div { font-size: 0.7rem; padding: 4px 6px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+  /* invisible-but-clickable file input (off-screen, not display:none) */
+  .hidden-file {
+    position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px;
+    overflow: hidden; clip: rect(0 0 0 0); border: 0;
+  }
+
+  /* storage meter */
+  .storage { margin-top: 14px; border-top: 1px solid var(--border); padding-top: 12px; }
+  .storage-label { font-size: 0.8rem; color: var(--muted); margin-bottom: 6px; }
+  .storage-bar { height: 8px; background: #eef0f4; border-radius: 999px; overflow: hidden; }
+  #storage-fill { height: 100%; width: 0%; background: var(--accent); border-radius: 999px; transition: width .3s; }
+  #storage-fill.warn { background: #f59e0b; }
+  #storage-fill.danger { background: var(--danger); }
+
+  /* toast */
+  #toasts { position: fixed; bottom: 16px; right: 16px; display: flex; flex-direction: column; gap: 8px; z-index: 50; }
+  .toast {
+    background: #111827; color: #fff; font-size: 0.85rem;
+    padding: 9px 14px; border-radius: 8px; box-shadow: 0 6px 18px rgba(0,0,0,.18);
+    animation: in .2s ease;
+  }
+  .toast.ok { background: #059669; }
+  @keyframes in { from { opacity: 0; transform: translateX(12px); } to { opacity: 1; transform: none; } }
+
+  #fatal {
+    display: none; max-width: 1080px; margin: 10px auto 0; padding: 10px 14px;
+    background: #fef2f2; border: 1px solid #fecaca; color: #b91c1c;
+    font-size: 0.82rem; border-radius: 8px; white-space: pre-wrap;
+  }
+</style>
+</head>
+<body>
+
+  <div class="bar">
+    <h1>Admin</h1>
+    <div class="links">
+      <span id="role-badge"></span>
+      <span id="sync-status" class="sync-status" style="display:none"></span>
+      <button id="publish-btn" style="display:none">Publish now</button>
+      <a href="../index.html" target="_blank">View site</a>
+      <button id="logout-btn" style="display:none">Logout</button>
+    </div>
+  </div>
+
+  <div id="fatal"></div>
+
+  <main>
+    <!-- Login -->
+    <section id="login-box">
+      <h2>Admin login</h2>
+      <p>Enter your password to manage the gallery</p>
+      <input type="password" id="password-input" placeholder="Password" autocomplete="current-password">
+      <button id="login-btn" class="btn-primary">Login</button>
+      <p id="login-error" style="display:none">Wrong password.</p>
+    </section>
+    <!-- Admin content -->
+    <div id="admin-content" style="display:none">
+      <div class="grid">
+
+        <!-- Form -->
+        <section class="panel">
+          <h2 id="form-title">Add Item</h2>
+          <form id="item-form" novalidate>
+            <div class="field">
+              <label>Item name *</label>
+              <input type="text" id="name" placeholder="e.g. Red Sports Car">
+              <p class="field-error" data-for="name" style="display:none"></p>
+            </div>
+            <div class="row2">
+              <div class="field">
+                <label>Price *</label>
+                <input type="text" id="price" placeholder="e.g. 89,000 DT">
+                <p class="field-error" data-for="price" style="display:none"></p>
+              </div>
+              <div class="field">
+                <label>Category *</label>
+                <input type="text" id="category" list="category-list" placeholder="e.g. cars">
+                <datalist id="category-list"></datalist>
+                <p class="field-error" data-for="category" style="display:none"></p>
+              </div>
+            </div>
+            <div class="row2">
+              <div class="field">
+                <label>Badge</label>
+                <select id="status">
+                  <option value="">No badge</option>
+                  <option value="new">New</option>
+                  <option value="sold">Sold Out</option>
+                </select>
+              </div>
+              <div class="field">
+                <label>Sale % (optional)</label>
+                <input type="number" id="discount" min="0" max="99" placeholder="e.g. 25">
+              </div>
+            </div>
+            <div class="field">
+              <label>Old price (for sale, optional)</label>
+              <input type="text" id="old-price" placeholder="e.g. 120,000 DT — shown crossed out next to the new price">
+            </div>
+            <div class="field">
+              <label>Image *</label>
+              <div class="actions" style="margin-top:0">
+                <button type="button" id="upload-cdn" class="btn-primary-sm">Upload from PC</button>
+                <button type="button" id="browse-local" class="btn-ghost">From images folder</button>
+                <input type="file" id="cdn-file" accept="image/*" class="hidden-file">
+              </div>
+              <div class="hint">Pick a photo from your PC — it uploads straight to Cloudinary.</div>
+              <input type="text" id="image-url" placeholder="https://res.cloudinary.com/...  or  images/house1.jpg" style="margin-top:6px">
+              <p class="field-error" data-for="image-url" style="display:none"></p>
+              <div class="preview" id="preview-box" style="display:none">
+                <img id="preview-img" alt="Preview">
+                <div class="small" id="remove-image">Remove image</div>
+              </div>
+            </div>
+            <div class="actions">
+              <button type="submit" id="submit-btn" class="btn-primary-sm">Add Item</button>
+              <button type="button" id="cancel-btn" class="btn-ghost">Cancel</button>
+            </div>
+          </form>
+        </section>
+
+        <!-- List -->
+        <section class="panel">
+          <div class="list-head">
+            <h2 id="list-title">Items</h2>
+            <label class="select-all"><input type="checkbox" id="select-all"> Select all</label>
+          </div>
+          <input type="text" id="search" class="search" placeholder="Search items...">
+          <div class="chips" id="chips"></div>
+          <div id="bulk-bar" class="bulk-bar" style="display:none">
+            <span id="bulk-count">0 selected</span>
+            <button id="bulk-delete" class="btn-del">Delete selected</button>
+            <button id="bulk-clear" class="btn-ghost">Clear</button>
+          </div>
+          <div id="item-list"></div>
+        </section>
+
+      </div>
+
+      <!-- Site settings -->
+      <section class="panel" id="settings-panel">
+        <h2>Site Settings</h2>
+        <div class="field">
+          <label>Site name</label>
+          <input type="text" id="set-name" placeholder="My Gallery">
+        </div>
+        <div class="field">
+          <label>Slogan</label>
+          <input type="text" id="set-slogan" placeholder="Browse items by category">
+        </div>
+        <div class="field">
+          <label>Logo</label>
+          <div class="actions" style="margin-top:0">
+            <button type="button" id="logo-upload-btn" class="btn-primary-sm">Upload logo</button>
+            <input type="file" id="logo-file" accept="image/*" class="hidden-file">
+          </div>
+          <input type="text" id="set-logo" placeholder="https://res.cloudinary.com/...  or  images/logo.png" style="margin-top:6px">
+          <img id="logo-preview" alt="Logo preview" hidden>
+          <div class="hint">Upload a logo from your PC — it is saved to Cloudinary.</div>
+        </div>
+        <div class="super-only">
+          <div class="field">
+            <label>Cloudinary cloud name</label>
+            <input type="text" id="set-cloudname" placeholder="qeoe9b4o">
+          </div>
+          <div class="field">
+            <label>Cloudinary upload preset (unsigned)</label>
+            <input type="text" id="set-preset" placeholder="e.g. gallery">
+            <div class="hint">Create it once in Cloudinary: Console → Settings → Upload → Upload presets → Add preset → Signing mode: Unsigned. Then copy its name here.</div>
+          </div>
+        </div>
+        <div class="actions">
+          <button id="save-site-settings" class="btn-primary-sm">Save settings</button>
+          <span class="super-only"><button id="export-config" type="button" class="btn-ghost">Export config.js</button></span>
+        </div>
+      </section>
+
+      <!-- Cloudinary upload -->
+      <section class="panel" id="cloud-panel">
+        <h2>Upload Images to Cloudinary</h2>
+        <p class="hint" id="cloud-status">Pick one or many photos from your PC — they upload straight to Cloudinary.</p>
+        <div class="actions">
+          <button id="cloud-btn" class="btn-primary-sm">Choose photos...</button>
+        </div>
+        <input type="file" id="cloud-file" accept="image/*" multiple class="hidden-file">
+        <div id="cloud-progress" class="hint" style="margin-top:10px; display:none"></div>
+        <div id="cloud-results" class="image-grid"></div>
+      </section>
+
+      <!-- Images folder -->
+      <section class="panel" id="images-panel">
+        <h2>Images Folder</h2>
+        <p class="hint" id="fs-status">Connect your images folder to pick images with one click.</p>
+        <div class="actions">
+          <button id="connect-folder" class="btn-primary-sm">Connect images folder</button>
+          <button id="import-image" class="btn-ghost" style="display:none">Import image from anywhere...</button>
+        </div>
+        <div id="image-grid" class="image-grid"></div>
+      </section>
+
+      <!-- Buy button settings -->
+      <section class="panel super-only" id="buy-settings-panel">
+        <h2>Buy Button Settings</h2>
+        <p class="hint">Toggle which payment options buyers see when they click "Buy", and fill in your details for each. Discord stays available as the ordering option.</p>
+        <div id="pay-methods"></div>
+        <div class="field">
+          <label>Discord link (opens when Discord option is clicked)</label>
+          <input type="text" id="set-link" placeholder="https://discord.gg/...">
+        </div>
+        <div class="field">
+          <label>Discord webhook URL (item info is posted here)</label>
+          <input type="text" id="set-webhook" placeholder="https://discord.com/api/webhooks/...">
+        </div>
+        <div class="actions">
+          <button id="save-settings" class="btn-primary-sm">Save all settings</button>
+        </div>
+        <p id="settings-status" class="hint"></p>
+        <div class="storage">
+          <div class="storage-label">Storage used: <span id="storage-text"></span></div>
+          <div class="storage-bar"><div id="storage-fill"></div></div>
+          <p class="hint">Items are only small text now — images live as files in the images/ folder, so 200+ images are fine.</p>
+        </div>
+      </section>
+    </div>
+  </main>
+
+  <div id="toasts"></div>
+
+  <script src="../items.js"></script>
+  <script src="../config.js"></script>
+  <script src="../storage.js"></script>
+  <script>
+  // Passwords come from config.js (ADMIN_CONFIG). Two roles:
+  //   password      -> normal admin (items, images, site name/slogan/logo)
+  //   superPassword -> super admin (everything, incl. payments & credentials)
+  // This is a simple local check; the passwords are visible in the page
+  // source, so this is only for local/personal use.
+
+  var ROLE_SUPER = "super";
+  var ROLE_ADMIN = "admin";
+
+  // Show any unexpected error on the page instead of failing silently.
+  window.addEventListener("error", function (e) {
+    var fatal = document.getElementById("fatal");
+    fatal.style.display = "block";
+    fatal.textContent = "Something went wrong: " + (e.message || "unknown error");
+  });
+
+  var $ = function (id) { return document.getElementById(id); };
+
+  var loginBox = $("login-box");
+  var adminContent = $("admin-content");
+  var logoutBtn = $("logout-btn");
+  var roleBadge = $("role-badge");
+  var passwordInput = $("password-input");
+  var loginBtn = $("login-btn");
+  var loginError = $("login-error");
+
+  var form = $("item-form");
+  var formTitle = $("form-title");
+  var nameInput = $("name");
+  var priceInput = $("price");
+  var categoryInput = $("category");
+  var categoryList = $("category-list");
+  var statusInput = $("status");
+  var discountInput = $("discount");
+  var oldPriceInput = $("old-price");
+  var urlInput = $("image-url");
+  var previewBox = $("preview-box");
+  var previewImg = $("preview-img");
+  var removeImage = $("remove-image");
+  var submitBtn = $("submit-btn");
+  var cancelBtn = $("cancel-btn");
+  var searchInput = $("search");
+  var chipsBox = $("chips");
+  var itemList = $("item-list");
+  var listTitle = $("list-title");
+
+  var editingIndex = null;
+  var imageData = null;
+  var searchQuery = "";
+  var activeCategory = "all";
+  var selected = {};
+
+  var items = function () { return GalleryStore.getAll(); };
+  var save = function (list) { GalleryStore.saveAll(list); };
+
+  var isLoggedIn = function () {
+    try { return sessionStorage.getItem("galleryAdminRole") !== null; } catch (e) { return false; }
+  };
+
+  var currentRole = function () {
+    try { return sessionStorage.getItem("galleryAdminRole"); } catch (e) { return null; }
+  };
+
+  var isSuper = function () { return currentRole() === ROLE_SUPER; };
+
+  function toast(msg, ok) {
+    var el = document.createElement("div");
+    el.className = "toast" + (ok ? " ok" : "");
+    el.textContent = msg;
+    $("toasts").appendChild(el);
+    setTimeout(function () { el.remove(); }, 2200);
+  }
+
+  // ---------- login ----------
+  function setRoleVisibility() {
+    var superOnly = document.querySelectorAll(".super-only");
+    superOnly.forEach(function (el) {
+      el.hidden = !isSuper();
+    });
+  }
+
+  function showAdmin(role) {
+    loginBox.style.display = "none";
+    adminContent.style.display = "";
+    logoutBtn.style.display = "";
+    $("sync-status").style.display = "";
+    $("publish-btn").style.display = "";
+    roleBadge.className = role;
+    roleBadge.textContent = role === ROLE_SUPER ? "Super Admin" : "Admin";
+    setRoleVisibility();
+    renderChips();
+    renderList();
+    refreshDatalist();
+    loadSettingsUI();
+    loadDirHandle();
+    $("list-title").textContent = "Items (" + items().length + ")";
+  }
+
+  function showLogin() {
+    adminContent.style.display = "none";
+    loginBox.style.display = "";
+    logoutBtn.style.display = "none";
+    $("sync-status").style.display = "none";
+    $("publish-btn").style.display = "none";
+    roleBadge.className = "";
+    roleBadge.textContent = "";
+  }
+
+  GalleryStore.onPublish = function (ok) {
+    $("sync-status").textContent = ok
+      ? "Synced to web " + new Date().toLocaleTimeString()
+      : "Server offline - changes only on this PC";
+    $("sync-status").className = "sync-status " + (ok ? "ok" : "bad");
+  };
+
+  $("publish-btn").addEventListener("click", function () {
+    $("sync-status").textContent = "Publishing...";
+    $("sync-status").className = "sync-status";
+    GalleryStore.publish()
+      .then(function (res) {
+        $("sync-status").textContent = "Synced to web " + new Date().toLocaleTimeString();
+        $("sync-status").className = "sync-status ok";
+        toast("Published to web", true);
+      })
+      .catch(function () {
+        $("sync-status").textContent = "Server offline - changes only on this PC";
+        $("sync-status").className = "sync-status bad";
+        toast("Could not reach the server");
+      });
+  });
+
+  function login() {
+    var role = null;
+    if (passwordInput.value === ADMIN_CONFIG.superPassword) role = ROLE_SUPER;
+    else if (passwordInput.value === ADMIN_CONFIG.password) role = ROLE_ADMIN;
+    if (role) {
+      try { sessionStorage.setItem("galleryAdminRole", role); } catch (e) {}
+      showAdmin(role);
+      toast(role === ROLE_SUPER ? "Welcome, Super Admin" : "Welcome");
+    } else {
+      loginError.style.display = "";
+      passwordInput.value = "";
+      passwordInput.focus();
+    }
+  }
+
+  loginBtn.addEventListener("click", login);
+  passwordInput.addEventListener("keydown", function (e) {
+    if (e.key === "Enter") login();
+  });
+  logoutBtn.addEventListener("click", function () {
+    try { sessionStorage.removeItem("galleryAdminRole"); } catch (e) {}
+    showLogin();
+  });
+
+  // ---------- helpers ----------
+  var getCategories = function () {
+    return items().reduce(function (acc, it) {
+      if (acc.indexOf(it.category) === -1) acc.push(it.category);
+      return acc;
+    }, []);
+  };
+
+  function refreshDatalist() {
+    categoryList.innerHTML = "";
+    getCategories().forEach(function (c) {
+      var o = document.createElement("option");
+      o.value = c;
+      categoryList.appendChild(o);
+    });
+  }
+
+  function renderChips() {
+    chipsBox.innerHTML = "";
+    var cats = ["all"].concat(getCategories());
+    cats.forEach(function (c) {
+      var chip = document.createElement("button");
+      chip.className = "chip" + (c === activeCategory ? " active" : "");
+      chip.textContent = c === "all" ? "All" : c;
+      chip.addEventListener("click", function () {
+        activeCategory = c;
+        renderChips();
+        renderList();
+      });
+      chipsBox.appendChild(chip);
+    });
+  }
+
+  function fieldError(input, msg) {
+    var err = document.querySelector('[data-for="' + input.id + '"]');
+    if (msg) {
+      input.classList.add("invalid");
+      err.textContent = msg;
+      err.style.display = "";
+    } else {
+      input.classList.remove("invalid");
+      err.style.display = "none";
+    }
+  }
+
+  [nameInput, priceInput, categoryInput].forEach(function (input) {
+    input.addEventListener("input", function () { fieldError(input, null); });
+  });
+
+  // ---------- image ----------
+  urlInput.addEventListener("input", function () {
+    var v = urlInput.value.trim();
+    if (v) {
+      imageData = v;
+      showPreview();
+    }
+  });
+
+  // Turn a stored image path into a working URL on the admin page.
+  function adminUrl(src) {
+    if (/^https?:\/\//.test(src)) return src;
+    if (/^data:/.test(src)) return src;
+    return "../" + src;
+  }
+
+  function showPreview() {
+    previewImg.src = adminUrl(imageData);
+    previewBox.style.display = "";
+  }
+
+  removeImage.addEventListener("click", function () {
+    imageData = null;
+    urlInput.value = "";
+    previewBox.style.display = "none";
+  });
+
+  // ---------- storage meter ----------
+  function updateStorageMeter() {
+    var bytes = 0;
+    try {
+      for (var i = 0; i < localStorage.length; i++) {
+        var k = localStorage.key(i);
+        bytes += (localStorage.getItem(k) || "").length * 2;
+      }
+    } catch (e) {}
+    var limit = 5 * 1024 * 1024;
+    var pct = Math.min(100, Math.round((bytes / limit) * 100));
+    var fill = $("storage-fill");
+    fill.style.width = pct + "%";
+    fill.className = pct > 85 ? "danger" : pct > 60 ? "warn" : "";
+    $("storage-text").textContent = Math.round(bytes / 1024) + " KB of ~5 MB (" + pct + "%)";
+  }
+
+  // ---------- submit ----------
+  function clearForm() {
+    form.reset();
+    editingIndex = null;
+    imageData = null;
+    previewBox.style.display = "none";
+    statusInput.value = "";
+    discountInput.value = "";
+    oldPriceInput.value = "";
+    [nameInput, priceInput, categoryInput].forEach(function (i) { fieldError(i, null); });
+    fieldError(urlInput, null);
+    formTitle.textContent = "Add Item";
+    submitBtn.textContent = "Add Item";
+    cancelBtn.style.display = "none";
+  }
+
+  function fillForm(index) {
+    var item = items()[index];
+    editingIndex = index;
+    nameInput.value = item.name;
+    priceInput.value = item.price;
+    categoryInput.value = item.category;
+    urlInput.value = item.image;
+    imageData = item.image;
+    statusInput.value = item.status || "";
+    discountInput.value = item.discount || "";
+    oldPriceInput.value = item.oldPrice || "";
+    formTitle.textContent = "Edit Item";
+    submitBtn.textContent = "Save Changes";
+    cancelBtn.style.display = "";
+    showPreview();
+    window.scrollTo({ top: 0, behavior: "smooth" });
+  }
+
+  cancelBtn.addEventListener("click", clearForm);
+
+  form.addEventListener("submit", function (e) {
+    e.preventDefault();
+    var valid = true;
+    var name = nameInput.value.trim();
+    var price = priceInput.value.trim();
+    var category = categoryInput.value.trim().toLowerCase();
+
+    if (!name) { fieldError(nameInput, "Enter an item name."); valid = false; }
+    if (!price) { fieldError(priceInput, "Enter a price."); valid = false; }
+    if (!category) { fieldError(categoryInput, "Enter a category."); valid = false; }
+    if (!imageData) { fieldError(urlInput, "Add an image (file or URL)."); valid = false; }
+    if (!valid) return;
+
+    var list = items();
+    var existing = editingIndex !== null ? list[editingIndex] : null;
+    var item = {
+      id: existing && existing.id ? existing.id : "it-" + Date.now().toString(36) + Math.random().toString(36).slice(2, 6),
+      name: name,
+      price: price,
+      category: category,
+      image: imageData,
+      status: statusInput.value,
+      discount: discountInput.value ? parseInt(discountInput.value, 10) : null,
+      oldPrice: oldPriceInput.value.trim() || ""
+    };
+
+    if (editingIndex === null) {
+      list.push(item);
+      toast("Item added");
+    } else {
+      list[editingIndex] = item;
+      toast("Changes saved", true);
+    }
+    save(list);
+    clearForm();
+    renderChips();
+    renderList();
+    refreshDatalist();
+    $("list-title").textContent = "Items (" + items().length + ")";
+  });
+
+  // ---------- list ----------
+  searchInput.addEventListener("input", function () {
+    searchQuery = searchInput.value.trim().toLowerCase();
+    renderList();
+  });
+
+  // ---------- selection / bulk delete ----------
+  function visibleIndexes() {
+    var out = [];
+    var list = items();
+    list.forEach(function (item) {
+      var catOk = activeCategory === "all" || item.category === activeCategory;
+      var sOk = !searchQuery ||
+        item.name.toLowerCase().indexOf(searchQuery) !== -1 ||
+        item.category.toLowerCase().indexOf(searchQuery) !== -1 ||
+        item.price.toLowerCase().indexOf(searchQuery) !== -1;
+      if (catOk && sOk) out.push(list.indexOf(item));
+    });
+    return out;
+  }
+
+  function updateBulkBar() {
+    var count = Object.keys(selected).length;
+    var bar = $("bulk-bar");
+    if (count > 0) {
+      $("bulk-count").textContent = count + " selected";
+      bar.style.display = "";
+    } else {
+      bar.style.display = "none";
+    }
+    updateSelectAll();
+  }
+
+  function updateSelectAll() {
+    var vis = visibleIndexes();
+    var all = vis.length > 0 && vis.every(function (i) { return selected[i]; });
+    $("select-all").checked = all;
+  }
+
+  $("select-all").addEventListener("change", function () {
+    visibleIndexes().forEach(function (i) {
+      if ($("select-all").checked) selected[i] = true;
+      else delete selected[i];
+    });
+    renderList();
+  });
+
+  $("bulk-clear").addEventListener("click", function () {
+    selected = {};
+    updateBulkBar();
+    renderList();
+  });
+
+  $("bulk-delete").addEventListener("click", function () {
+    var indexes = Object.keys(selected).map(Number).sort(function (a, b) { return b - a; });
+    if (indexes.length === 0) return;
+    if (!confirm("Delete " + indexes.length + " selected item(s)?")) return;
+    var list = items();
+    indexes.forEach(function (i) {
+      if (i === editingIndex) clearForm();
+      list.splice(i, 1);
+    });
+    selected = {};
+    save(list);
+    toast(indexes.length + " item(s) deleted");
+    renderChips();
+    renderList();
+    refreshDatalist();
+    $("list-title").textContent = "Items (" + items().length + ")";
+  });
+
+  // ---------- settings ----------
+  function loadSettingsUI() {
+    var s = GalleryStore.getSettings();
+    $("set-link").value = s.channelLink || "";
+    $("set-webhook").value = s.webhookUrl || "";
+    $("set-name").value = s.siteName || "";
+    $("set-slogan").value = s.slogan || "";
+    $("set-logo").value = s.logo || "";
+    $("set-cloudname").value = s.cloudName || "";
+    $("set-preset").value = s.uploadPreset || "";
+    updateLogoPreview(s.logo || "");
+    renderPayMethodsUI();
+    updateSettingsStatus();
+    updateCloudStatus();
+  }
+
+  function updateLogoPreview(src) {
+    var preview = $("logo-preview");
+    if (src) {
+      preview.src = adminUrl(src);
+      preview.hidden = false;
+    } else {
+      preview.hidden = true;
+    }
+  }
+
+  // logo upload -> Cloudinary
+  $("logo-upload-btn").addEventListener("click", function () {
+    if (!cdnReady()) {
+      toast("Set your Cloudinary upload preset in Site Settings first");
+      $("settings-panel").scrollIntoView({ behavior: "smooth" });
+      return;
+    }
+    $("logo-file").click();
+  });
+  $("logo-file").addEventListener("change", function () {
+    var f = $("logo-file").files[0];
+    $("logo-file").value = "";
+    if (!f) return;
+    if (!cdnReady()) { toast("Set your Cloudinary upload preset in Site Settings first"); return; }
+    toast("Uploading logo...");
+    cloudinaryUpload(f, GalleryStore.getSettings()).then(function (res) {
+      if (res && res.secure_url) {
+        $("set-logo").value = res.secure_url;
+        updateLogoPreview(res.secure_url);
+        toast("Logo uploaded", true);
+      } else {
+        toast("Upload failed: " + (res && res.error && res.error.message ? res.error.message : "error"));
+      }
+    });
+  });
+
+  function renderPayMethodsUI() {
+    var box = $("pay-methods");
+    box.innerHTML = "";
+    var s = GalleryStore.getSettings();
+    PAYMENT_METHODS.forEach(function (m) {
+      var cfg = s.paymentMethods[m.id] || { enabled: false, values: {} };
+      var values = cfg.values || {};
+
+      var card = document.createElement("div");
+      card.className = "pay-method";
+
+      var head = document.createElement("label");
+      head.className = "pay-method-head";
+      head.style.setProperty("--pm-color", m.color);
+      var cb = document.createElement("input");
+      cb.type = "checkbox";
+      cb.id = "pm-" + m.id + "-enabled";
+      cb.checked = !!cfg.enabled;
+      var badge = document.createElement("span");
+      badge.className = "pm-badge";
+      badge.style.background = m.color;
+      badge.textContent = m.badge;
+      var title = document.createElement("span");
+      title.className = "pm-title";
+      title.textContent = m.label;
+      head.appendChild(cb);
+      head.appendChild(badge);
+      head.appendChild(title);
+
+      var fields = document.createElement("div");
+      fields.className = "pay-method-fields";
+      m.fields.forEach(function (f) {
+        var input = document.createElement("input");
+        input.type = "text";
+        input.id = "pm-" + m.id + "-" + f.key;
+        input.placeholder = f.placeholder;
+        input.value = values[f.key] || "";
+        var field = document.createElement("div");
+        field.className = "field";
+        var label = document.createElement("label");
+        label.textContent = f.label;
+        field.appendChild(label);
+        field.appendChild(input);
+        fields.appendChild(field);
+      });
+      card.appendChild(head);
+      card.appendChild(fields);
+      box.appendChild(card);
+    });
+  }
+
+  function collectPaymentMethods() {
+    var pm = {};
+    PAYMENT_METHODS.forEach(function (m) {
+      var values = {};
+      m.fields.forEach(function (f) {
+        values[f.key] = ($("pm-" + m.id + "-" + f.key).value || "").trim();
+      });
+      pm[m.id] = {
+        enabled: $("pm-" + m.id + "-enabled").checked,
+        values: values
+      };
+    });
+    return pm;
+  }
+
+  function updateSettingsStatus() {
+    var s = GalleryStore.getSettings();
+    var linkOk = s.channelLink && s.channelLink.indexOf("PASTE_") === -1;
+    var webOk = s.webhookUrl && s.webhookUrl.indexOf("PASTE_") === -1;
+    var presetOk = !!s.uploadPreset;
+    var enabledCount = Object.keys(s.paymentMethods || {}).filter(function (id) {
+      return s.paymentMethods[id].enabled;
+    }).length;
+    $("settings-status").textContent =
+      "Payment methods: " + enabledCount + " enabled" +
+      "   |   Discord link: " + (linkOk ? "set" : "not set yet") +
+      "   |   Webhook: " + (webOk ? "set" : "not set yet") +
+      "   |   Cloudinary preset: " + (presetOk ? "set" : "not set yet");
+  }
+
+  function collectSiteSettings() {
+    var data = {
+      siteName: $("set-name").value.trim(),
+      slogan: $("set-slogan").value.trim(),
+      logo: $("set-logo").value.trim()
+    };
+    if (isSuper()) {
+      data.channelLink = $("set-link").value.trim();
+      data.webhookUrl = $("set-webhook").value.trim();
+      data.cloudName = $("set-cloudname").value.trim();
+      data.uploadPreset = $("set-preset").value.trim();
+      data.paymentMethods = collectPaymentMethods();
+    }
+    return data;
+  }
+
+  function saveSettingsClick() {
+    GalleryStore.saveSettings(collectSiteSettings());
+    updateSettingsStatus();
+    updateCloudStatus();
+    toast("Settings saved", true);
+  }
+
+  $("save-site-settings").addEventListener("click", saveSettingsClick);
+  $("save-settings").addEventListener("click", saveSettingsClick);
+
+  function buildConfigExport(s) {
+    var pm = {};
+    PAYMENT_METHODS.forEach(function (m) {
+      var saved = s.paymentMethods && s.paymentMethods[m.id];
+      pm[m.id] = {
+        enabled: !!(saved && saved.enabled),
+        values: (saved && saved.values) || {}
+      };
+    });
+    var pmLine = JSON.stringify(pm);
+    return [
+      "// ---- Paste into config.js (replace the const blocks) ----",
+      "const BUY_CONFIG = {",
+      "  webhookUrl: " + JSON.stringify(s.webhookUrl || ""),
+      "  , channelLink: " + JSON.stringify(s.channelLink || ""),
+      "};",
+      "",
+      "const CLOUDINARY_CONFIG = {",
+      "  cloudName: " + JSON.stringify(s.cloudName || ""),
+      "  , uploadPreset: " + JSON.stringify(s.uploadPreset || ""),
+      "};",
+      "",
+      "const DEFAULT_PAYMENT_VALUES = " + pmLine + ";"
+    ].join("\n");
+  }
+
+  $("export-config").addEventListener("click", function () {
+    if (!isSuper()) { toast("Super admin only"); return; }
+    var code = buildConfigExport(GalleryStore.getSettings());
+    function copied() { toast("Config copied — send it to your developer", true); }
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(code).then(copied).catch(function () { fallbackCopy(code); copied(); });
+    } else {
+      fallbackCopy(code);
+      copied();
+    }
+    function fallbackCopy(text) {
+      var ta = document.createElement("textarea");
+      ta.value = text;
+      ta.style.position = "fixed";
+      ta.style.opacity = "0";
+      document.body.appendChild(ta);
+      ta.select();
+      try { document.execCommand("copy"); } catch (e) {}
+      document.body.removeChild(ta);
+    }
+  });
+
+  // ---------- Cloudinary direct upload (PC -> Cloudinary) ----------
+  function cloudinaryUpload(file, s) {
+    var fd = new FormData();
+    fd.append("file", file);
+    fd.append("upload_preset", s.uploadPreset);
+    fd.append("folder", "gallery");
+    return fetch("https://api.cloudinary.com/v1_1/" + s.cloudName + "/auto/upload", { method: "POST", body: fd })
+      .then(function (r) { return r.json(); });
+  }
+
+  function cdnReady() {
+    var s = GalleryStore.getSettings();
+    return s.cloudName && s.uploadPreset;
+  }
+
+  function updateCloudStatus() {
+    $("cloud-status").textContent = cdnReady()
+      ? "Pick one or many photos from your PC — they upload straight to Cloudinary."
+      : "Set your Cloudinary upload preset in Site Settings first, then upload here.";
+  }
+
+  // single upload inside the item form
+  $("upload-cdn").addEventListener("click", function () {
+    if (!cdnReady()) {
+      toast("Set your Cloudinary upload preset in Site Settings first");
+      $("settings-panel").scrollIntoView({ behavior: "smooth" });
+      return;
+    }
+    $("cdn-file").click();
+  });
+  $("cdn-file").addEventListener("change", function () {
+    var f = $("cdn-file").files[0];
+    $("cdn-file").value = "";
+    if (!f) return;
+    if (!cdnReady()) { toast("Set your Cloudinary upload preset in Site Settings first"); return; }
+    toast("Uploading...");
+    cloudinaryUpload(f, GalleryStore.getSettings()).then(function (res) {
+      if (res && res.secure_url) {
+        urlInput.value = res.secure_url;
+        imageData = res.secure_url;
+        showPreview();
+        toast("Uploaded to Cloudinary", true);
+      } else {
+        toast("Upload failed: " + (res && res.error && res.error.message ? res.error.message : "error"));
+      }
+    });
+  });
+
+  // bulk upload panel
+  $("cloud-btn").addEventListener("click", function () {
+    if (!cdnReady()) {
+      toast("Set your Cloudinary upload preset in Site Settings first");
+      $("settings-panel").scrollIntoView({ behavior: "smooth" });
+      return;
+    }
+    $("cloud-file").click();
+  });
+  $("cloud-file").addEventListener("change", function () {
+    var files = Array.prototype.slice.call($("cloud-file").files);
+    $("cloud-file").value = "";
+    if (files.length === 0) return;
+    if (!cdnReady()) { toast("Set your Cloudinary upload preset in Site Settings first"); return; }
+    var s = GalleryStore.getSettings();
+    var done = 0;
+    var progress = $("cloud-progress");
+    progress.style.display = "";
+    progress.textContent = "Uploading... 0/" + files.length;
+    files.forEach(function (file) {
+      cloudinaryUpload(file, s).then(function (res) {
+        done++;
+        progress.textContent = "Uploading... " + done + "/" + files.length;
+        if (res && res.secure_url) {
+          addCloudResult(res.secure_url, res.public_id || file.name);
+        } else {
+          toast("Upload failed: " + (res && res.error && res.error.message ? res.error.message : "error"), true);
+        }
+        if (done === files.length) {
+          progress.textContent = "Done. Click an image to use it.";
+          setTimeout(function () { progress.style.display = "none"; }, 2500);
+        }
+      });
+    });
+  });
+
+  function addCloudResult(url, label) {
+    var grid = $("cloud-results");
+    var card = document.createElement("div");
+    card.className = "img-card";
+    card.title = url;
+    var im = document.createElement("img");
+    im.src = url;
+    var cap = document.createElement("div");
+    cap.className = "img-card-name";
+    cap.textContent = label || "image";
+    card.appendChild(im);
+    card.appendChild(cap);
+    card.addEventListener("click", function () {
+      urlInput.value = url;
+      imageData = url;
+      showPreview();
+      toast("Image selected");
+      window.scrollTo({ top: 0, behavior: "smooth" });
+    });
+    grid.appendChild(card);
+  }
+
+  $("browse-local").addEventListener("click", function () {
+    var panel = $("images-panel");
+    if (panel) panel.scrollIntoView({ behavior: "smooth" });
+    if (!dirHandle && canFs) $("connect-folder").click();
+  });
+
+  // ---------- images folder (File System Access API) ----------
+  var dirHandle = null;
+  var canFs = window.showDirectoryPicker && window.showOpenFilePicker;
+
+  function idbOpen() {
+    return new Promise(function (res, rej) {
+      var r = indexedDB.open("galleryHandles", 1);
+      r.onupgradeneeded = function () { r.result.createObjectStore("handles"); };
+      r.onsuccess = function () { res(r.result); };
+      r.onerror = function () { rej(r.error); };
+    });
+  }
+  function idbGet(key) {
+    return idbOpen().then(function (db) {
+      return new Promise(function (res, rej) {
+        var t = db.transaction("handles", "readonly").objectStore("handles").get(key);
+        t.onsuccess = function () { res(t.result); };
+        t.onerror = function () { rej(t.error); };
+      });
+    });
+  }
+  function idbSet(key, val) {
+    return idbOpen().then(function (db) {
+      return new Promise(function (res, rej) {
+        var t = db.transaction("handles", "readwrite").objectStore("handles").put(val, key);
+        t.onsuccess = function () { res(); };
+        t.onerror = function () { rej(t.error); };
+      });
+    });
+  }
+
+  function fsStatus(msg) { $("fs-status").textContent = msg; }
+
+  function fsConnected() {
+    $("connect-folder").textContent = "Reconnect folder";
+    $("import-image").style.display = "";
+    fsStatus("Connected to your images folder. Click an image below to use it.");
+    listFolderImages();
+  }
+
+  function loadDirHandle() {
+    if (!canFs) {
+      fsStatus("Your browser doesn't support the folder picker. Use Chrome or Edge, or type the image path manually.");
+      return;
+    }
+    idbGet("imagesDir").then(function (h) {
+      if (!h) {
+        fsStatus("Not connected yet. Click 'Connect images folder' and choose your images folder.");
+        return;
+      }
+      dirHandle = h;
+      h.queryPermission({ mode: "readwrite" }).then(function (perm) {
+        if (perm === "granted") { fsConnected(); return; }
+        h.requestPermission({ mode: "readwrite" }).then(function (p) {
+          if (p === "granted") fsConnected();
+          else fsStatus("Permission needed. Click 'Connect images folder' again.");
+        });
+      });
+    }).catch(function () { fsStatus("Could not restore the saved folder. Connect it again."); });
+  }
+
+  $("connect-folder").addEventListener("click", function () {
+    if (!canFs) { alert("Your browser doesn't support the folder picker. Use Chrome or Edge."); return; }
+    window.showDirectoryPicker({ mode: "readwrite" }).then(function (h) {
+      dirHandle = h;
+      return idbSet("imagesDir", h).then(function () { return h; });
+    }).then(function () { fsConnected(); })
+      .catch(function (e) { if (e.name !== "AbortError") fsStatus("Error: " + e.message); });
+  });
+
+  function listFolderImages() {
+    var grid = $("image-grid");
+    grid.innerHTML = "";
+    var entries = [];
+    var it = dirHandle.values();
+    function next() {
+      return it.next().then(function (r) {
+        if (r.done) return entries;
+        if (r.value.kind === "file" && /\.(png|jpe?g|gif|webp)$/i.test(r.value.name)) entries.push(r.value);
+        return next();
+      });
+    }
+    next().then(function (list) {
+      if (list.length === 0) {
+        grid.innerHTML = '<p class="hint">No images in this folder yet.</p>';
+        return;
+      }
+      list.forEach(function (entry) {
+        entry.getFile().then(function (file) {
+          var card = document.createElement("div");
+          card.className = "img-card";
+          card.title = entry.name;
+          var im = document.createElement("img");
+          im.src = URL.createObjectURL(file);
+          var cap = document.createElement("div");
+          cap.textContent = entry.name;
+          card.appendChild(im);
+          card.appendChild(cap);
+          card.addEventListener("click", function () {
+            var path = "images/" + entry.name;
+            urlInput.value = path;
+            imageData = path;
+            showPreview();
+            toast("Image selected: " + entry.name);
+          });
+          grid.appendChild(card);
+        });
+      });
+    });
+  }
+
+  $("import-image").addEventListener("click", function () {
+    if (!dirHandle) return;
+    window.showOpenFilePicker({
+      types: [{ description: "Images", accept: { "image/*": [".png", ".jpg", ".jpeg", ".gif", ".webp"] } }]
+    }).then(function (handles) {
+      return handles[0].getFile().then(function (file) {
+        if (!file.type.startsWith("image/")) { toast("That's not an image"); return; }
+        var ext = (file.name.split(".").pop() || "jpg").toLowerCase();
+        if (!/^(png|jpe?g|gif|webp)$/.test(ext)) ext = "jpg";
+        var base = file.name.replace(/\.[^.]+$/, "").replace(/[^a-z0-9]+/gi, "-").replace(/^-|-$/g, "") || "image";
+        var name = base + "." + ext;
+        return dirHandle.getFileHandle(name, { create: true }).then(function (h) {
+          return h.createWritable().then(function (w) {
+            return w.write(file).then(function () { return w.close(); });
+          });
+        }).then(function () {
+          toast("Imported " + name, true);
+          listFolderImages();
+        });
+      });
+    }).catch(function (e) {
+      if (e.name !== "AbortError") toast("Import failed: " + e.message);
+    });
+  });
+
+  function renderList() {
+    itemList.innerHTML = "";
+    Object.keys(selected).forEach(function (k) {
+      if (parseInt(k) >= items().length) delete selected[k];
+    });
+    var list = items();
+    var visible = list.filter(function (it) {
+      var catOk = activeCategory === "all" || it.category === activeCategory;
+      var sOk = !searchQuery ||
+        it.name.toLowerCase().indexOf(searchQuery) !== -1 ||
+        it.category.toLowerCase().indexOf(searchQuery) !== -1 ||
+        it.price.toLowerCase().indexOf(searchQuery) !== -1;
+      return catOk && sOk;
+    });
+
+    if (visible.length === 0) {
+      var div = document.createElement("div");
+      div.className = "empty";
+      div.textContent = items().length === 0 ? "No items yet. Add your first one." : "No items match.";
+      itemList.appendChild(div);
+      return;
+    }
+
+    visible.forEach(function (item) {
+      var realIndex = list.indexOf(item);
+      var row = document.createElement("div");
+      row.className = "row" + (selected[realIndex] ? " selected" : "");
+
+      var cb = document.createElement("input");
+      cb.type = "checkbox";
+      cb.checked = !!selected[realIndex];
+      cb.addEventListener("change", function () {
+        if (cb.checked) selected[realIndex] = true;
+        else delete selected[realIndex];
+        row.classList.toggle("selected", cb.checked);
+        updateBulkBar();
+      });
+
+      var img = document.createElement("img");
+      img.src = adminUrl(item.image);
+      img.alt = item.name;
+
+      var info = document.createElement("div");
+      info.className = "info";
+      var name = document.createElement("div");
+      name.className = "name";
+      name.textContent = item.name;
+      if (item.status || item.discount) {
+        var tag = document.createElement("span");
+        tag.className = "row-badge " + (item.status || "sale");
+        if (item.status === "sold") tag.textContent = "SOLD OUT";
+        else if (item.status === "new") tag.textContent = "NEW";
+        else tag.textContent = "-" + item.discount + "%";
+        name.appendChild(tag);
+      }
+      var meta = document.createElement("div");
+      meta.className = "meta";
+      meta.textContent = item.price + " - " + item.category;
+      info.appendChild(name);
+      info.appendChild(meta);
+
+      var badgeSelect = document.createElement("select");
+      badgeSelect.className = "badge-sel";
+      badgeSelect.title = "Change badge";
+      badgeSelect.innerHTML =
+        '<option value="">No badge</option>' +
+        '<option value="new">New</option>' +
+        '<option value="sold">Sold Out</option>' +
+        '<option value="sale">Sale</option>';
+      var badgeVal = "";
+      if (item.status === "new") badgeVal = "new";
+      else if (item.status === "sold") badgeVal = "sold";
+      else if (item.discount) badgeVal = "sale";
+      badgeSelect.value = badgeVal;
+      badgeSelect.addEventListener("change", function () {
+        var list = items();
+        var it = list[realIndex];
+        if (!it) return;
+        var val = badgeSelect.value;
+        if (val === "") { it.status = ""; it.discount = null; }
+        else if (val === "new") { it.status = "new"; it.discount = null; }
+        else if (val === "sold") { it.status = "sold"; it.discount = null; }
+        else if (val === "sale") {
+          var d = prompt("Sale discount % (1-99):", it.discount || "");
+          var n = parseInt(d, 10);
+          if (isNaN(n) || n < 1 || n > 99) { toast("Badge not changed"); renderList(); return; }
+          var op = prompt("Old price (crossed out, optional):", it.oldPrice || "");
+          it.status = "";
+          it.discount = n;
+          it.oldPrice = (op || "").trim();
+        }
+        save(list);
+        toast("Badge updated");
+        renderChips();
+        renderList();
+        refreshDatalist();
+        $("list-title").textContent = "Items (" + items().length + ")";
+      });
+      info.appendChild(badgeSelect);
+
+      var edit = document.createElement("button");
+      edit.className = "edit";
+      edit.textContent = "Edit";
+      edit.addEventListener("click", function () { fillForm(realIndex); });
+
+      var del = document.createElement("button");
+      del.className = "del";
+      del.textContent = "Delete";
+      del.addEventListener("click", function () {
+        if (!confirm('Delete "' + item.name + '"?')) return;
+        var list = items();
+        list.splice(realIndex, 1);
+        save(list);
+        if (editingIndex === realIndex) clearForm();
+        toast("Item deleted");
+        renderChips();
+        renderList();
+        refreshDatalist();
+        $("list-title").textContent = "Items (" + items().length + ")";
+      });
+
+      row.appendChild(cb);
+      row.appendChild(img);
+      row.appendChild(info);
+      row.appendChild(edit);
+      row.appendChild(del);
+      itemList.appendChild(row);
+    });
+    updateBulkBar();
+    updateStorageMeter();
+  }
+
+  // ---------- init ----------
+  if (isLoggedIn()) showAdmin(currentRole()); else showLogin();
+  </script>
+</body>
+</html>

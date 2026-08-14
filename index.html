@@ -1,0 +1,81 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>My Gallery</title>
+    <link rel="stylesheet" href="style.css?v=10">
+    <script>
+      (function () {
+        try {
+          var t = localStorage.getItem("galleryTheme");
+          if (t === "dark" || (t === null && window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)").matches)) {
+            document.documentElement.setAttribute("data-theme", "dark");
+          }
+        } catch (e) {}
+      })();
+    </script>
+</head>
+
+<body>
+  <header>
+    <button id="theme-toggle" aria-label="Toggle dark mode"></button>
+    <img id="logo" alt="Logo" hidden>
+    <h1 id="site-name">My Gallery</h1>
+    <p id="site-slogan">Browse items by category</p>
+  </header>
+
+    <nav id="filters"></nav>
+
+    <div class="sort-bar">
+      <label for="sort-select">Sort by</label>
+      <select id="sort-select">
+        <option value="newest">Newest first</option>
+        <option value="oldest">Oldest first</option>
+        <option value="price-low">Price: low to high</option>
+        <option value="price-high">Price: high to low</option>
+        <option value="bought">Most bought</option>
+      </select>
+    </div>
+
+    <main id="gallery"></main>
+
+    <div id="buy-modal" class="modal-overlay" hidden>
+      <div class="modal-box">
+        <button class="modal-close" id="buy-close" aria-label="Close">&times;</button>
+
+        <div id="buy-screen-options">
+          <div class="modal-item">
+            <img id="buy-img" alt="">
+            <div>
+              <div id="buy-name" class="modal-name"></div>
+              <div id="buy-price" class="modal-price"></div>
+            </div>
+          </div>
+          <p class="modal-title">How would you like to pay?</p>
+          <div class="modal-options" id="buy-options"></div>
+        </div>
+
+        <div id="buy-screen-details" hidden>
+          <div class="modal-item">
+            <img id="buy-img-d2" alt="">
+            <div>
+              <div id="buy-name-d2" class="modal-name"></div>
+              <div id="buy-price-d2" class="modal-price"></div>
+            </div>
+          </div>
+          <p class="modal-title" id="buy-details-title"></p>
+          <div id="buy-details-body"></div>
+          <button class="modal-back" id="buy-back">Back</button>
+        </div>
+      </div>
+    </div>
+
+    <script src="items.js?v=7"></script>
+    <script src="config.js?v=7"></script>
+    <script src="storage.js?v=7"></script>
+    <script src="script.js?v=9"></script>
+</body>
+
+</html>

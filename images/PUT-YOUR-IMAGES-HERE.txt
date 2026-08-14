@@ -1,0 +1,14 @@
+PUT YOUR IMAGES HERE
+====================
+
+Copy or drag your photos into this folder. Then, in the admin page,
+type the image path in the "Image" field, for example:
+
+  images/house1.jpg
+
+(That path starts from the project root, so "images/" + the file name.)
+
+Tips:
+- Use simple file names with no spaces: house1.jpg, car_red.png
+- You can also paste a full web URL (https://...) instead of a local file.
+- The gallery reads these files directly, so 200+ images are no problem.
